@@ -2,3 +2,4 @@ venv
 mlfow.db
 mlruns/
 token.txt
+jenkins/pass.txt
