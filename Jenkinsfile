@@ -44,44 +44,46 @@ pipeline {
             }
         }
 
-        // Stage 5: Publish the image to GHCR
-        stage('Publish to GHCR') {
+      stage('Publish to GHCR') {
+    when {
+        branch 'develop'
+    }
 
-            // Publish only from develop
-            when {
-                branch 'develop'
-            }
+    steps {
+        withCredentials([
+            usernamePassword(
+                credentialsId: 'github-pat',
+                usernameVariable: 'GH_USER',
+                passwordVariable: 'GH_TOKEN'
+            )
+        ]) {
+            sh '''
+                set +x
 
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'github-pat',
-                        usernameVariable: 'GH_USER',
-                        passwordVariable: 'GH_TOKEN'
-                    )
-                ]) {
-                    sh '''
-                        set +x
+                # Remove spaces and tabs and convert to lowercase
+                OWNER=$(printf '%s' "$GH_USER" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
 
-                        printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GH_USER" --password-stdin
+                # Authenticate to GHCR
+                printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$OWNER" --password-stdin
 
-                        OWNER=$(echo "$GH_USER" | tr '[:upper:]' '[:lower:]')
+                # Create the image name
+                IMAGE="ghcr.io/$OWNER/churn-api:jenkins-$BUILD_NUMBER"
 
-                        IMAGE=ghcr.io/$OWNER/churn-api:jenkins-$BUILD_NUMBER
+                echo "Publishing image: $IMAGE"
 
-                        docker tag "churn-api:$BUILD_NUMBER" "$IMAGE"
-
-                        docker push "$IMAGE"
-                    '''
-                }
-            }
-
-            post {
-                always {
-                    sh 'docker logout ghcr.io'
-                }
-            }
+                # Tag and publish the image
+                docker tag "churn-api:$BUILD_NUMBER" "$IMAGE"
+                docker push "$IMAGE"
+            '''
         }
+    }
+
+    post {
+        always {
+            sh 'docker logout ghcr.io'
+        }
+    }
+}
     }
 
     post {
