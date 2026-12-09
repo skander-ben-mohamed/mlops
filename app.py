@@ -43,7 +43,8 @@ class Customer(BaseModel):
     consommation: float
 
 
-# ===== 6. Route /health: Check that the API is alive =====
+# ==#=== 6. Route /health: Check that the API is alive =====
+#hello
 
 @app.get("/health")
 def health():
